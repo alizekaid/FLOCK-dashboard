@@ -1,0 +1,31 @@
+
+ ┌───────────────────────────────────────────────────┐ 
+ │                  Fiber v2.52.13                   │ 
+ │               http://127.0.0.1:3001               │ 
+ │       (bound on host 0.0.0.0 and port 3001)       │ 
+ │                                                   │ 
+ │ Handlers ............ 17  Processes ........... 1 │ 
+ │ Prefork ....... Disabled  PID ........... 2508023 │ 
+ └───────────────────────────────────────────────────┘ 
+
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 1 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 1 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 2 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 2 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 2 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 2 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 2 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 2 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 2 round stats files
+[Backend] Reading topology from: /home/cihat/Downloads/flower-distributed_article1/flower-distributed/network/topology/topology.json
+[Backend] Found 3 round stats files
+signal: killed

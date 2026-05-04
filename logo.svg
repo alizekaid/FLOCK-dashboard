@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">FLOCK logo</title>
+  <desc id="desc">A shield-shaped fleet mark with connected federated learning nodes.</desc>
+  <defs>
+    <linearGradient id="shell" x1="112" y1="76" x2="416" y2="428" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.48" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="core" x1="158" y1="140" x2="356" y2="356" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#c4b5fd"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.39 0 0 0 0 0.39 0 0 0 0 0.95 0 0 0 0.42 0"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0a0a0f"/>
+  <path fill="url(#shell)" d="M256 54 401 108v118c0 105-61 176-145 232-84-56-145-127-145-232V108L256 54Z"/>
+  <path fill="#12121e" d="M256 91 369 133v93c0 82-43 139-113 189-70-50-113-107-113-189v-93l113-42Z"/>
+  <g filter="url(#glow)">
+    <path fill="none" stroke="url(#core)" stroke-linecap="round" stroke-linejoin="round" stroke-width="24" d="M174 288c42-72 108-104 164-122"/>
+    <path fill="none" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" d="M174 288h86l78-122"/>
+    <circle cx="174" cy="288" r="34" fill="#0f172a" stroke="#22d3ee" stroke-width="16"/>
+    <circle cx="260" cy="288" r="28" fill="#0f172a" stroke="#818cf8" stroke-width="14"/>
+    <circle cx="338" cy="166" r="34" fill="#0f172a" stroke="#c084fc" stroke-width="16"/>
+    <circle cx="256" cy="382" r="22" fill="#e0e7ff"/>
+  </g>
+  <path fill="none" stroke="#f8fafc" stroke-linecap="round" stroke-width="20" d="M210 382h92"/>
+</svg>

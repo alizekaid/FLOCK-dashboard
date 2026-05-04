@@ -1,0 +1,5 @@
+nohup: ignoring input
+# fleet-dashboard/backend/handlers
+handlers/data.go:12:27: undefined: fiber.Context
+handlers/data.go:27:26: undefined: fiber.Context
+handlers/data.go:48:23: undefined: fiber.Context
