@@ -125,6 +125,7 @@
                         <button onclick="setMetricSlide(0)" data-metric-slide-button class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Learning</button>
                         <button onclick="setMetricSlide(1)" data-metric-slide-button class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Network</button>
                         <button onclick="setMetricSlide(2)" data-metric-slide-button class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Resources</button>
+                        <button onclick="setMetricSlide(3)" data-metric-slide-button class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Data</button>
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="stepMetricSlide(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 transition-colors" aria-label="Previous metrics slide">‹</button>
@@ -231,38 +232,120 @@
                                 </table>
                             </div>
                         </section>
+                        <section class="min-w-full space-y-6 pr-0">
+                            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                                <div class="h-[300px] md:h-[500px] w-full flex flex-col">
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Client Data Quality Score</h3>
+                                    <div class="flex-1 min-h-0">
+                                        <canvas id="dataQualityChart"></canvas>
+                                    </div>
+                                </div>
+                                <div class="h-[300px] md:h-[500px] w-full flex flex-col">
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Shannon Entropy vs Data Count</h3>
+                                    <div class="flex-1 min-h-0">
+                                        <canvas id="entropyVolumeChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-black/20 rounded-3xl p-6 border border-white/5 overflow-x-auto">
+                                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Latest Client Data Snapshot</h3>
+                                <table class="w-full text-left text-sm min-w-[820px]">
+                                    <thead>
+                                        <tr class="text-gray-500 border-b border-white/5">
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Client</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">State</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Quality</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Data Quality</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Entropy</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Entropy Score</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Data Count</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Volume Score</th>
+                                            <th class="pb-3 font-black uppercase text-[10px] tracking-widest">Classes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="data-quality-table-body" class="text-gray-300"></tbody>
+                                </table>
+                            </div>
+                        </section>
                     </div>
                 </div>
             </div>
 
             <div id="view-topology" class="hidden">
                 <div class="flex flex-col lg:grid lg:grid-cols-4 gap-4 md:gap-8">
-                    <div class="lg:col-span-3 glass rounded-3xl bg-black/20 relative overflow-hidden" style="height: min(60vw, 500px)">
+                    <div class="lg:col-span-3 glass rounded-3xl bg-black/20 relative overflow-hidden" style="height: clamp(560px, 68vw, 720px)">
                         <p class="absolute top-4 left-6 text-gray-500 font-black uppercase text-[10px] tracking-widest z-10">Interactive Network Graph</p>
                         <div id="cy" class="w-full h-full block"></div>
                     </div>
-                    <div class="glass rounded-3xl p-6 space-y-4 flex flex-col" style="max-height: min(60vw, 500px)">
+                    <div class="glass rounded-3xl p-6 space-y-4 flex flex-col" style="max-height: clamp(560px, 68vw, 720px)">
                         <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest">Topology Details</h3>
+                        <div id="topology-selection" class="bg-black/20 rounded-2xl p-4 border border-white/5 text-sm text-gray-400">
+                            Select a client, switch, or link to inspect it.
+                        </div>
+                        <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest pt-2">Links</h3>
                         <div id="link-list" class="space-y-3 overflow-y-auto custom-scrollbar pr-2 flex-1"></div>
                     </div>
                 </div>
             </div>
 
-            <div id="view-traffic" class="hidden space-y-8">
-                <h3 class="text-lg font-bold text-gray-300">Port-Level Link Statistics</h3>
-                <div class="bg-black/20 rounded-3xl p-8 border border-white/5">
-                    <table class="w-full text-left text-sm">
-                        <thead>
-                            <tr class="text-gray-500 border-b border-white/5">
-                                <th class="pb-4 font-black uppercase text-[10px] tracking-widest">Link Pair</th>
-                                <th class="pb-4 font-black uppercase text-[10px] tracking-widest">Usage (Mbps)</th>
-                                <th class="pb-4 font-black uppercase text-[10px] tracking-widest">Situation</th>
-                            </tr>
-                        </thead>
-                        <tbody id="traffic-table-body" class="text-gray-300">
-                            <!-- Populated dynamically -->
-                        </tbody>
-                    </table>
+            <div id="view-traffic" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <h3 class="text-lg font-bold text-gray-300">Traffic Control</h3>
+                    <div class="inline-flex bg-black/20 border border-white/5 rounded-2xl p-1">
+                        <button type="button" onclick="setTrafficSlide(0)" data-traffic-slide-button class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Monitor</button>
+                        <button type="button" onclick="setTrafficSlide(1)" data-traffic-slide-button class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Builder</button>
+                    </div>
+                </div>
+                <div class="overflow-hidden">
+                    <div id="traffic-slide-track" class="flex transition-transform duration-500 ease-in-out">
+                        <section class="min-w-full pr-0">
+                            <div class="bg-black/20 rounded-3xl p-8 border border-white/5 overflow-x-auto">
+                                <table class="w-full text-left text-sm min-w-[520px]">
+                                    <thead>
+                                        <tr class="text-gray-500 border-b border-white/5">
+                                            <th class="pb-4 font-black uppercase text-[10px] tracking-widest">Link Pair</th>
+                                            <th class="pb-4 font-black uppercase text-[10px] tracking-widest">Usage (Mbps)</th>
+                                            <th class="pb-4 font-black uppercase text-[10px] tracking-widest">Situation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="traffic-table-body" class="text-gray-300">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                        <section class="min-w-full pr-0">
+                            <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+                                <div class="xl:col-span-3 bg-black/20 rounded-3xl border border-white/5 relative overflow-hidden h-[460px]">
+                                    <p class="absolute top-4 left-6 text-gray-500 font-black uppercase text-[10px] tracking-widest z-10">Select Endpoints And Links</p>
+                                    <div id="traffic-cy" class="w-full h-full block"></div>
+                                </div>
+                                <div class="xl:col-span-2 bg-black/20 rounded-3xl p-6 border border-white/5 space-y-5">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest">Traffic Builder</h3>
+                                        <button type="button" onclick="clearTrafficBuilder()" class="text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-white transition-colors">Clear</button>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" onclick="setTrafficPickMode('source')" data-traffic-pick="source" class="bg-white/5 border border-white/5 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white transition-colors">Pick Source</button>
+                                        <button type="button" onclick="setTrafficPickMode('target')" data-traffic-pick="target" class="bg-white/5 border border-white/5 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white transition-colors">Pick Target</button>
+                                    </div>
+                                    <div id="traffic-builder-status" class="space-y-2 text-xs text-gray-400"></div>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <label class="space-y-1">
+                                            <span class="block text-[10px] font-black uppercase tracking-widest text-gray-500">Bandwidth</span>
+                                            <input id="traffic-bandwidth" value="20M" oninput="renderTrafficBuilder()" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-indigo-400" />
+                                        </label>
+                                        <label class="space-y-1">
+                                            <span class="block text-[10px] font-black uppercase tracking-widest text-gray-500">Duration</span>
+                                            <input id="traffic-duration" type="number" min="1" value="3600" oninput="renderTrafficBuilder()" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-indigo-400" />
+                                        </label>
+                                    </div>
+                                    <div id="traffic-request-preview" class="bg-black/40 border border-white/5 rounded-xl p-4 text-xs text-gray-300 space-y-2"></div>
+                                    <button type="button" disabled class="w-full bg-indigo-500/10 border border-indigo-400/20 rounded-xl px-3 py-3 text-[10px] font-black uppercase tracking-widest text-indigo-300/60 cursor-not-allowed">Send Traffic Request</button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
                 </div>
             </div>
 
@@ -291,10 +374,13 @@
         let accuracyChart = null;
         let bandwidthChart = null;
         let latencyChart = null;
+        let dataQualityChart = null;
+        let entropyVolumeChart = null;
         const API_BASE = '/api';
         const REFRESH_INTERVAL_MS = 15000;
         const DISPLAY_USAGE_EPSILON = 0.005;
         let metricSlide = 0;
+        let trafficSlide = 0;
         let currentLogSource = 'simulation';
         let sidebarOpen = false;
 
@@ -316,6 +402,9 @@
                     axios.get(`${API_BASE}/system`)
                 ]);
 
+                latestTopology = topRes.data || {};
+                latestTraffic = sysRes.data.traffic || {};
+                latestMetrics = metRes.data || [];
                 updateStats(topRes.data, metRes.data);
                 updateTopology(topRes.data, sysRes.data.traffic);
                 updateMetrics(metRes.data, trainRes.data);
@@ -343,13 +432,19 @@
                     cy.fit();
                     cy.center();
                 }, 100);
+            } else if (tab === 'traffic') {
+                setTimeout(() => {
+                    trafficCy?.resize();
+                    trafficCy?.fit();
+                    trafficCy?.center();
+                }, 100);
             } else if (tab === 'metrics') {
                 setTimeout(resizeMetricCharts, 100);
             }
         }
 
         function setMetricSlide(index) {
-            metricSlide = (index + 3) % 3;
+            metricSlide = (index + 4) % 4;
             const track = document.getElementById('metrics-slide-track');
             if (track) {
                 track.style.transform = `translateX(-${metricSlide * 100}%)`;
@@ -366,8 +461,28 @@
             setMetricSlide(metricSlide + direction);
         }
 
+        function setTrafficSlide(index) {
+            trafficSlide = (index + 2) % 2;
+            const track = document.getElementById('traffic-slide-track');
+            if (track) {
+                track.style.transform = `translateX(-${trafficSlide * 100}%)`;
+            }
+            document.querySelectorAll('[data-traffic-slide-button]').forEach((button, i) => {
+                button.classList.toggle('bg-indigo-600/20', i === trafficSlide);
+                button.classList.toggle('text-indigo-300', i === trafficSlide);
+                button.classList.toggle('text-gray-500', i !== trafficSlide);
+            });
+            if (trafficSlide === 1) {
+                setTimeout(() => {
+                    trafficCy?.resize();
+                    trafficCy?.fit();
+                    trafficCy?.center();
+                }, 250);
+            }
+        }
+
         function resizeMetricCharts() {
-            [lossChart, accuracyChart, bandwidthChart, latencyChart, cpuChart, ramChart].forEach(chartInstance => {
+            [lossChart, accuracyChart, bandwidthChart, latencyChart, cpuChart, ramChart, dataQualityChart, entropyVolumeChart].forEach(chartInstance => {
                 chartInstance?.resize();
             });
         }
@@ -382,6 +497,13 @@
         }
 
         let cy = null;
+        let trafficCy = null;
+        let latestTopology = {};
+        let latestTraffic = {};
+        let latestMetrics = [];
+        let selectedTopologyItem = null;
+        let trafficPickMode = null;
+        let trafficBuilder = { source: null, target: null, links: [] };
 
         function updateTopology(topo, traffic = {}) {
             const linkList = document.getElementById('link-list');
@@ -392,14 +514,14 @@
             // Map hosts to their primary switch for sorting
             const hostToSwitch = {};
             topo.links?.forEach(l => {
-                if (l.src.startsWith('c') && l.dst.startsWith('s')) hostToSwitch[l.src] = l.dst;
-                if (l.dst.startsWith('c') && l.src.startsWith('s')) hostToSwitch[l.dst] = l.src;
+                if (isHostNode(l.src) && l.dst.startsWith('s')) hostToSwitch[l.src] = l.dst;
+                if (isHostNode(l.dst) && l.src.startsWith('s')) hostToSwitch[l.dst] = l.src;
             });
 
             // Sort switches
             const sortedSwitches = (topo.switches || []).sort((a, b) => a.name.localeCompare(b.name));
             sortedSwitches.forEach(s => {
-                elements.push({ data: { id: s.name, label: s.name, type: 'switch', level: 2 } });
+                elements.push({ data: { ...s, id: s.name, label: s.name, type: 'switch', level: 2 } });
             });
 
             // Sort hosts
@@ -411,7 +533,17 @@
             });
 
             sortedHosts.forEach(h => {
-                elements.push({ data: { id: h.name, label: h.name, type: 'host', level: 1 } });
+                elements.push({
+                    data: {
+                        ...h,
+                        id: h.name,
+                        label: h.name,
+                        type: 'host',
+                        role: isServerNode(h.name) ? 'server' : 'client',
+                        level: 1,
+                        switch: hostToSwitch[h.name] || 'Unknown'
+                    }
+                });
             });
 
             // Sync log source dropdown with discovered hosts
@@ -434,14 +566,14 @@
                 });
 
                 linkList.innerHTML += `
-                    <div class="bg-white/5 rounded-2xl p-4 flex justify-between items-center border border-white/5 hover:bg-white/10 transition-colors">
+                    <button type="button" onclick="selectTopologyEdge('${l.src}-${l.dst}')" class="w-full bg-white/5 rounded-2xl p-4 flex justify-between items-center border border-white/5 hover:bg-white/10 transition-colors text-left">
                         <span class="text-xs font-bold text-gray-300">
-                           <span class="${l.src.startsWith('s') ? 'text-indigo-400' : 'text-blue-400'}">${l.src}</span>
+                           <span class="${topologyNodeTextClass(l.src)}">${l.src}</span>
                            <span class="text-gray-600 mx-1">${isSwitchToSwitch ? '↔' : '→'}</span>
-                           <span class="${l.dst.startsWith('s') ? 'text-indigo-400' : 'text-blue-400'}">${l.dst}</span>
+                           <span class="${topologyNodeTextClass(l.dst)}">${l.dst}</span>
                         </span>
                         <span class="text-[10px] bg-white/10 px-3 py-1 rounded-full ${usage > 1 ? 'text-amber-400' : 'text-indigo-400'} font-bold">${usage.toFixed(2)}M / ${l.bw}M</span>
-                    </div>
+                    </button>
                 `;
             });
 
@@ -479,6 +611,17 @@
                                 'text-margin-y': '0px',
                                 'color': '#fff',
                                 'font-size': '13px'
+                            }
+                        },
+                        {
+                            selector: 'node[role="server"]',
+                            style: {
+                                'background-color': '#e11d48',
+                                'border-color': '#fb7185',
+                                'shape': 'diamond',
+                                'width': '34px',
+                                'height': '34px',
+                                'color': '#fecdd3'
                             }
                         },
                         {
@@ -528,6 +671,66 @@
                             style: {
                                 'source-arrow-color': '#ef4444'
                             }
+                        },
+                        {
+                            selector: 'node.selected-item',
+                            style: {
+                                'border-color': '#fbbf24',
+                                'border-width': 4,
+                                'z-index': 99
+                            }
+                        },
+                        {
+                            selector: 'node.active-client',
+                            style: {
+                                'background-color': '#f59e0b',
+                                'border-color': '#d97706',
+                                'border-width': 3,
+                                'z-index': 100
+                            }
+                        },
+                        {
+                            selector: 'edge.selected-item',
+                            style: {
+                                'line-color': '#fbbf24',
+                                'target-arrow-color': '#fbbf24',
+                                'source-arrow-color': '#fbbf24',
+                                'opacity': 1,
+                                'width': 5,
+                                'z-index': 99
+                            }
+                        },
+                        {
+                            selector: '.traffic-endpoint',
+                            style: {
+                                'border-color': '#22d3ee',
+                                'border-width': 4,
+                                'z-index': 100
+                            }
+                        },
+                        {
+                            selector: 'edge.traffic-path',
+                            style: {
+                                'line-color': '#22d3ee',
+                                'target-arrow-color': '#22d3ee',
+                                'source-arrow-color': '#22d3ee',
+                                'opacity': 1,
+                                'width': 4,
+                                'line-style': 'solid',
+                                'z-index': 98
+                            }
+                        },
+                        {
+                            selector: 'edge.traffic-selected-link',
+                            style: {
+                                'line-color': '#f59e0b',
+                                'target-arrow-color': '#f59e0b',
+                                'source-arrow-color': '#f59e0b',
+                                'opacity': 1,
+                                'width': 6,
+                                'line-style': 'solid',
+                                'z-index': 101
+                            }
                         }
                     ],
                     layout: { 
@@ -547,6 +750,14 @@
                     }
                 });
 
+                cy.on('tap', 'node', event => {
+                    handleTopologyNodeTap(event.target.id());
+                });
+
+                cy.on('tap', 'edge', event => {
+                    selectTopologyEdge(event.target.id());
+                });
+
                 window.addEventListener('resize', () => {
                     if (cy) {
                         cy.resize();
@@ -561,6 +772,471 @@
                     cy.getElementById(`${l.src}-${l.dst}`).data('usage', usage);
                 });
             }
+
+            updateTrafficBuilderGraph(elements);
+            renderTopologySelection();
+            renderTrafficBuilder();
+        }
+
+        function updateTrafficBuilderGraph(elements) {
+            const container = document.getElementById('traffic-cy');
+            if (!container || !elements.length) return;
+
+            if (!trafficCy) {
+                trafficCy = cytoscape({
+                    container,
+                    elements,
+                    style: [
+                        {
+                            selector: 'node',
+                            style: {
+                                'label': 'data(label)',
+                                'color': '#94a3b8',
+                                'font-family': 'Inter',
+                                'font-size': '11px',
+                                'font-weight': 'bold',
+                                'text-valign': 'bottom',
+                                'text-margin-y': '8px',
+                                'background-color': '#3b82f6',
+                                'width': '28px',
+                                'height': '28px',
+                                'border-width': '2px',
+                                'border-color': '#2563eb'
+                            }
+                        },
+                        {
+                            selector: 'node[type="switch"]',
+                            style: {
+                                'background-color': '#10b981',
+                                'border-color': '#059669',
+                                'shape': 'round-rectangle',
+                                'width': '55px',
+                                'height': '35px',
+                                'text-valign': 'center',
+                                'text-margin-y': '0px',
+                                'color': '#fff',
+                                'font-size': '13px'
+                            }
+                        },
+                        {
+                            selector: 'node[role="server"]',
+                            style: {
+                                'background-color': '#e11d48',
+                                'border-color': '#fb7185',
+                                'shape': 'diamond',
+                                'width': '34px',
+                                'height': '34px',
+                                'color': '#fecdd3'
+                            }
+                        },
+                        {
+                            selector: 'edge',
+                            style: {
+                                'width': 2,
+                                'line-color': '#334155',
+                                'curve-style': 'bezier',
+                                'opacity': 0.35,
+                                'target-arrow-shape': 'triangle',
+                                'target-arrow-color': '#334155'
+                            }
+                        },
+                        {
+                            selector: 'edge[bidirectional]',
+                            style: {
+                                'source-arrow-shape': 'triangle',
+                                'source-arrow-color': '#334155'
+                            }
+                        },
+                        {
+                            selector: '.traffic-endpoint',
+                            style: {
+                                'border-color': '#22d3ee',
+                                'border-width': 4,
+                                'z-index': 100
+                            }
+                        },
+                        {
+                            selector: 'edge.traffic-path',
+                            style: {
+                                'line-color': '#22d3ee',
+                                'target-arrow-color': '#22d3ee',
+                                'source-arrow-color': '#22d3ee',
+                                'opacity': 1,
+                                'width': 4,
+                                'z-index': 98
+                            }
+                        },
+                        {
+                            selector: 'edge.traffic-selected-link',
+                            style: {
+                                'line-color': '#f59e0b',
+                                'target-arrow-color': '#f59e0b',
+                                'source-arrow-color': '#f59e0b',
+                                'opacity': 1,
+                                'width': 6,
+                                'z-index': 101
+                            }
+                        }
+                    ],
+                    layout: {
+                        name: 'concentric',
+                        concentric: node => node.data('level'),
+                        levelWidth: () => 1,
+                        padding: 50,
+                        avoidOverlap: true,
+                        minNodeSpacing: 36,
+                        animate: true
+                    },
+                    ready: function() {
+                        this.fit();
+                        this.center();
+                    }
+                });
+
+                trafficCy.on('tap', 'node', event => {
+                    handleTrafficGraphNodeTap(event.target.id());
+                });
+
+                trafficCy.on('tap', 'edge', event => {
+                    toggleTrafficLink(event.target.id());
+                });
+            } else {
+                latestTopology.links?.forEach(l => {
+                    const usage = getLinkUsage(latestTraffic, l.src, l.dst);
+                    trafficCy.getElementById(`${l.src}-${l.dst}`).data('usage', usage);
+                });
+            }
+        }
+
+        function handleTopologyNodeTap(nodeId) {
+            selectTopologyNode(nodeId);
+        }
+
+        function handleTrafficGraphNodeTap(nodeId) {
+            if (!isTrafficHost(nodeId)) return;
+            if (!trafficPickMode) {
+                trafficPickMode = trafficBuilder.source ? 'target' : 'source';
+            }
+            setTrafficEndpoint(trafficPickMode, nodeId);
+        }
+
+        function selectTopologyNode(nodeId) {
+            selectedTopologyItem = { type: 'node', id: nodeId };
+            renderTopologySelection();
+        }
+
+        function selectTopologyEdge(edgeId) {
+            selectedTopologyItem = { type: 'edge', id: edgeId };
+            renderTopologySelection();
+        }
+
+        function syncTopologySelection() {
+            if (!cy) return;
+            cy.elements().removeClass('selected-item');
+            if (!selectedTopologyItem) return;
+
+            const element = cy.getElementById(selectedTopologyItem.id);
+            if (element && !element.empty()) {
+                element.addClass('selected-item');
+            }
+        }
+
+        function renderTopologySelection() {
+            const container = document.getElementById('topology-selection');
+            if (!container) return;
+
+            syncTopologySelection();
+
+            if (!selectedTopologyItem) {
+                container.innerHTML = 'Select a client, switch, or link to inspect it.';
+                return;
+            }
+
+            if (selectedTopologyItem.type === 'edge') {
+                renderLinkDetails(container, selectedTopologyItem.id);
+            } else {
+                renderNodeDetails(container, selectedTopologyItem.id);
+            }
+        }
+
+        function isHostNode(nodeId) {
+            return !String(nodeId || '').startsWith('s');
+        }
+
+        function isServerNode(nodeId) {
+            return /^h\d*/.test(String(nodeId || ''));
+        }
+
+        function topologyNodeTextClass(nodeId) {
+            if (String(nodeId || '').startsWith('s')) return 'text-indigo-400';
+            if (isServerNode(nodeId)) return 'text-rose-300';
+            return 'text-blue-400';
+        }
+
+        function renderNodeDetails(container, nodeId) {
+            const host = (latestTopology.hosts || []).find(item => item.name === nodeId);
+            const switchNode = (latestTopology.switches || []).find(item => item.name === nodeId);
+            const node = host || switchNode;
+
+            if (!node) {
+                container.innerHTML = `<p class="text-gray-500">No details found for ${nodeId}.</p>`;
+                return;
+            }
+
+            const isClient = nodeId.startsWith('c');
+            const linkedEdges = (latestTopology.links || []).filter(link => link.src === nodeId || link.dst === nodeId);
+            const connectedTo = linkedEdges.map(link => link.src === nodeId ? link.dst : link.src).join(', ') || 'None';
+
+            if (!isClient) {
+                const label = host ? 'SERVER' : 'SWITCH';
+                const badgeClass = host ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-400';
+                container.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <h4 class="font-black text-white">${nodeId.toUpperCase()}</h4>
+                            <span class="px-3 py-1 rounded-full text-[9px] font-black tracking-widest ${badgeClass}">${label}</span>
+                        </div>
+                        ${detailRow('Connected To', connectedTo)}
+                        ${host?.ip ? detailRow('IP', host.ip) : ''}
+                        ${detailRow('Links', linkedEdges.length)}
+                    </div>
+                `;
+                return;
+            }
+
+            const latestRound = latestMetrics[latestMetrics.length - 1] || {};
+            const stats = getClientStats(latestRound, nodeId);
+            const resource = buildClientResourceRow(nodeId, stats);
+            const dataQuality = buildClientDataQualityRow(nodeId, stats);
+            const selected = stats?.selected === true;
+            const bw = parseMetricNumber(stats?.bw_mbps);
+            const latency = parseMetricNumber(stats?.latency_ms);
+            const score = (parseMetricNumber(stats?.norm_bw) + parseMetricNumber(stats?.norm_lat)) / 2;
+
+            container.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="font-black text-white">${nodeId.toUpperCase()}</h4>
+                        <span class="px-3 py-1 rounded-full text-[9px] font-black tracking-widest ${selected ? 'bg-amber-500/20 text-amber-400' : 'bg-white/10 text-gray-400'}">${selected ? 'SELECTED' : 'SLEEPING'}</span>
+                    </div>
+                    ${detailRow('Connected To', connectedTo)}
+                    ${detailRow('Bandwidth', `${formatNumber(bw)} Mbps`)}
+                    ${detailRow('Latency', `${formatNumber(latency)} ms`)}
+                    ${detailRow('Network Score', formatPercent(score))}
+                    ${detailRow('CPU Load / Quota', `${formatCoreValue(resource.cpuUsed)} / ${formatCoreValue(resource.cpuTotal)}`)}
+                    ${detailRow('RAM Used / Limit', `${formatNumber(resource.ramUsed)} MB / ${formatNumber(resource.ramTotal)} MB`)}
+                    ${detailRow('Data Quality', `${dataQualityLabel(dataQuality.qualityScore)} (${formatPercent(dataQuality.qualityScore)})`)}
+                    ${detailRow('Entropy / Count', `${formatNumber(dataQuality.entropy)} / ${formatNumber(dataQuality.itemCount)}`)}
+                </div>
+            `;
+        }
+
+        function renderLinkDetails(container, edgeId) {
+            const link = (latestTopology.links || []).find(item => `${item.src}-${item.dst}` === edgeId);
+            if (!link) {
+                container.innerHTML = `<p class="text-gray-500">No details found for ${edgeId}.</p>`;
+                return;
+            }
+
+            const usage = getLinkUsage(latestTraffic, link.src, link.dst);
+            const capacity = parseMetricNumber(link.bw);
+            const utilization = capacity > 0 ? usage / capacity : 0;
+            const isSwitchToSwitch = link.src.startsWith('s') && link.dst.startsWith('s');
+
+            container.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="font-black text-white">${link.src} ${isSwitchToSwitch ? '↔' : '→'} ${link.dst}</h4>
+                        <span class="px-3 py-1 rounded-full text-[9px] font-black tracking-widest ${usage > DISPLAY_USAGE_EPSILON ? 'bg-indigo-500/20 text-indigo-300' : 'bg-white/10 text-gray-400'}">${usage > DISPLAY_USAGE_EPSILON ? 'ACTIVE' : 'IDLE'}</span>
+                    </div>
+                    ${detailRow('Capacity', `${formatNumber(capacity)} Mbps`)}
+                    ${detailRow('Current Usage', `${formatNumber(usage)} Mbps`)}
+                    ${detailRow('Utilization', formatPercent(utilization))}
+                    ${detailRow('Direction', isSwitchToSwitch ? 'Bidirectional switch link' : 'Host access link')}
+                </div>
+            `;
+        }
+
+        function detailRow(label, value) {
+            return `
+                <div class="flex items-center justify-between gap-4 border-t border-white/5 pt-3">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-gray-500">${label}</span>
+                    <span class="text-xs font-bold text-gray-200 text-right">${value}</span>
+                </div>
+            `;
+        }
+
+        function isTrafficHost(nodeId) {
+            return (latestTopology.hosts || []).some(host => host.name === nodeId && host.ip);
+        }
+
+        function getHost(nodeId) {
+            return (latestTopology.hosts || []).find(host => host.name === nodeId);
+        }
+
+        function setTrafficPickMode(mode) {
+            trafficPickMode = trafficPickMode === mode ? null : mode;
+            renderTrafficBuilder();
+        }
+
+        function setTrafficEndpoint(kind, nodeId) {
+            if (!isTrafficHost(nodeId)) return;
+            trafficBuilder[kind] = nodeId;
+            if (trafficBuilder.source === trafficBuilder.target) {
+                trafficBuilder[kind === 'source' ? 'target' : 'source'] = null;
+            }
+            trafficPickMode = kind === 'source' ? 'target' : null;
+            renderTrafficBuilder();
+        }
+
+        function toggleTrafficLink(edgeId) {
+            const selected = new Set(trafficBuilder.links || []);
+            if (selected.has(edgeId)) {
+                selected.delete(edgeId);
+            } else {
+                selected.add(edgeId);
+            }
+            trafficBuilder.links = [...selected].sort();
+            renderTrafficBuilder();
+        }
+
+        function clearTrafficBuilder() {
+            trafficPickMode = null;
+            trafficBuilder = { source: null, target: null, links: [] };
+            renderTrafficBuilder();
+        }
+
+        function renderTrafficBuilder() {
+            const status = document.getElementById('traffic-builder-status');
+            const preview = document.getElementById('traffic-request-preview');
+            if (!status || !preview) return;
+
+            updateTrafficPickButtons();
+            syncTrafficPathHighlight();
+
+            const source = trafficBuilder.source;
+            const target = trafficBuilder.target;
+            const path = source && target ? findTopologyPath(source, target) : [];
+            const request = buildTrafficRequest();
+
+            status.innerHTML = `
+                ${trafficBuilderRow('Source', source || (trafficPickMode === 'source' ? 'Click a host node' : 'Not selected'))}
+                ${trafficBuilderRow('Target', target || (trafficPickMode === 'target' ? 'Click a host node' : 'Not selected'))}
+                ${trafficBuilderRow('Path', path.length ? path.join(' -> ') : 'Waiting for source and target')}
+                ${trafficBuilderRow('Selected Links', formatSelectedTrafficLinks())}
+            `;
+
+            preview.innerHTML = request
+                ? `
+                    ${trafficBuilderRow('Request', `${request.source} -> ${request.target}`)}
+                    ${trafficBuilderRow('Target IP', request.targetIp)}
+                    ${trafficBuilderRow('Links', request.links.length ? request.links.join(', ') : 'Auto path')}
+                    ${trafficBuilderRow('Bandwidth', request.bandwidth)}
+                    ${trafficBuilderRow('Duration', `${request.duration}s`)}
+                  `
+                : `
+                    ${trafficBuilder.links?.length ? trafficBuilderRow('Links', trafficBuilder.links.join(', ')) : ''}
+                    <p class="text-gray-500">Select source and target hosts to prepare a traffic request.</p>
+                  `;
+        }
+
+        function formatSelectedTrafficLinks() {
+            return trafficBuilder.links?.length ? trafficBuilder.links.join(', ') : 'None';
+        }
+
+        function updateTrafficPickButtons() {
+            document.querySelectorAll('[data-traffic-pick]').forEach(button => {
+                const active = button.dataset.trafficPick === trafficPickMode;
+                button.classList.toggle('bg-cyan-500/20', active);
+                button.classList.toggle('border-cyan-400/30', active);
+                button.classList.toggle('text-cyan-300', active);
+                button.classList.toggle('bg-white/5', !active);
+                button.classList.toggle('border-white/5', !active);
+                button.classList.toggle('text-gray-400', !active);
+            });
+        }
+
+        function trafficBuilderRow(label, value) {
+            return `
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-gray-500">${label}</span>
+                    <span class="text-xs font-bold text-gray-200 text-right">${value}</span>
+                </div>
+            `;
+        }
+
+        function buildTrafficRequest() {
+            const source = getHost(trafficBuilder.source);
+            const target = getHost(trafficBuilder.target);
+            if (!source || !target || source.name === target.name) return null;
+
+            const bandwidth = document.getElementById('traffic-bandwidth')?.value.trim() || '20M';
+            const duration = Math.max(1, Number(document.getElementById('traffic-duration')?.value || 3600));
+
+            return {
+                source: source.name,
+                target: target.name,
+                targetIp: target.ip,
+                links: trafficBuilder.links || [],
+                bandwidth,
+                duration
+            };
+        }
+
+        function syncTrafficPathHighlight() {
+            [cy, trafficCy].filter(Boolean).forEach(graph => {
+                graph.elements().removeClass('traffic-endpoint traffic-path traffic-selected-link');
+
+                [trafficBuilder.source, trafficBuilder.target].filter(Boolean).forEach(id => {
+                    const node = graph.getElementById(id);
+                    if (node && !node.empty()) node.addClass('traffic-endpoint');
+                });
+
+                const path = findTopologyPath(trafficBuilder.source, trafficBuilder.target);
+                for (let i = 0; i < path.length - 1; i++) {
+                    const edge = getTopologyEdge(graph, path[i], path[i + 1]);
+                    if (edge && !edge.empty()) edge.addClass('traffic-path');
+                }
+
+                (trafficBuilder.links || []).forEach(id => {
+                    const edge = graph.getElementById(id);
+                    if (edge && !edge.empty()) edge.addClass('traffic-selected-link');
+                });
+            });
+        }
+
+        function getTopologyEdge(graph, a, b) {
+            if (!graph) return null;
+            const forward = graph.getElementById(`${a}-${b}`);
+            if (forward && !forward.empty()) return forward;
+            const reverse = graph.getElementById(`${b}-${a}`);
+            return reverse && !reverse.empty() ? reverse : null;
+        }
+
+        function findTopologyPath(source, target) {
+            if (!source || !target || source === target) return [];
+            const adjacency = {};
+            (latestTopology.links || []).forEach(link => {
+                adjacency[link.src] = adjacency[link.src] || [];
+                adjacency[link.dst] = adjacency[link.dst] || [];
+                adjacency[link.src].push(link.dst);
+                adjacency[link.dst].push(link.src);
+            });
+
+            const queue = [[source]];
+            const visited = new Set([source]);
+            while (queue.length) {
+                const path = queue.shift();
+                const node = path[path.length - 1];
+                if (node === target) return path;
+
+                (adjacency[node] || []).forEach(next => {
+                    if (visited.has(next)) return;
+                    visited.add(next);
+                    queue.push([...path, next]);
+                });
+            }
+            return [];
         }
 
         function getLinkUsage(traffic, src, dst) {
@@ -600,6 +1276,7 @@
             const clientIds = getMetricClientIds(metrics);
             const labels = clientIds.map(id => id.toUpperCase());
             const resourceRows = clientIds.map(id => buildClientResourceRow(id, getClientStats(latestRound, id)));
+            const dataQualityRows = clientIds.map(id => buildClientDataQualityRow(id, getClientStats(latestRound, id)));
             const cpuDatasets = buildResourceDatasets(resourceRows, 'cpu');
             const ramDatasets = buildResourceDatasets(resourceRows, 'ram');
             updateClientLinkCharts(metrics, clientIds);
@@ -612,6 +1289,9 @@
             highlightActiveClients(activeClientIds);
             updateNetworkTable(clientIds, latestRound);
             updateResourceTable(resourceRows);
+            updateDataQualityCharts(labels, dataQualityRows);
+            updateDataQualityTable(dataQualityRows);
+            renderTopologySelection();
 
             if (cpuChart) {
                 cpuChart.data.labels = labels;
@@ -683,7 +1363,7 @@
         }
 
         function updateClientLinkCharts(metrics, clientIds) {
-            const labels = metrics.map((_, i) => `Round ${i + 1}`);
+            const labels = metrics.length ? metrics.map((_, i) => `Round ${i + 1}`) : ['Round 1'];
             const bandwidthDatasets = buildClientHistoryDatasets(metrics, clientIds, stats => parseMetricNumber(stats?.bw_mbps));
             const latencyDatasets = buildClientHistoryDatasets(metrics, clientIds, stats => parseMetricNumber(stats?.latency_ms));
 
@@ -709,7 +1389,7 @@
                 const color = clientColor(index);
                 return {
                     label: clientId.toUpperCase(),
-                    data: metrics.map(round => valueGetter(getClientStats(round, clientId))),
+                    data: metrics.length ? metrics.map(round => valueGetter(getClientStats(round, clientId))) : [null],
                     borderColor: color,
                     backgroundColor: `${color}22`,
                     pointBackgroundColor: color,
@@ -755,16 +1435,17 @@
         }
 
         function updateTrainingMetricCharts(trainingMetrics) {
-            const labels = trainingMetrics.map(item => `Round ${item.round}`);
-            const lossData = trainingMetrics.map(item => Number(item.loss || 0));
-            const accuracyData = trainingMetrics.map(item => Number(item.accuracy || 0));
+            const hasTrainingMetrics = trainingMetrics.length > 0;
+            const labels = hasTrainingMetrics ? trainingMetrics.map(item => `Round ${item.round}`) : ['Round 1'];
+            const lossData = hasTrainingMetrics ? trainingMetrics.map(item => Number(item.loss || 0)) : [null];
+            const accuracyData = hasTrainingMetrics ? trainingMetrics.map(item => Number(item.accuracy || 0)) : [null];
 
             if (lossChart) {
                 lossChart.data.labels = labels;
                 lossChart.data.datasets[0].data = lossData;
                 lossChart.update();
             } else {
-                lossChart = createTrainingMetricChart('lossChart', labels, 'Loss', lossData, '#ef4444', value => formatNumber(value));
+                lossChart = createTrainingMetricChart('lossChart', labels, 'Loss', lossData, '#ef4444', value => formatNumber(value), { suggestedMax: 1 });
             }
 
             if (accuracyChart) {
@@ -772,11 +1453,11 @@
                 accuracyChart.data.datasets[0].data = accuracyData;
                 accuracyChart.update();
             } else {
-                accuracyChart = createTrainingMetricChart('accuracyChart', labels, 'Accuracy', accuracyData, '#22c55e', value => `${formatNumber(value * 100)}%`);
+                accuracyChart = createTrainingMetricChart('accuracyChart', labels, 'Accuracy', accuracyData, '#22c55e', value => `${formatNumber(value * 100)}%`, { max: 1 });
             }
         }
 
-        function createTrainingMetricChart(canvasId, labels, label, data, color, valueFormatter) {
+        function createTrainingMetricChart(canvasId, labels, label, data, color, valueFormatter, yOptions = {}) {
             return new Chart(document.getElementById(canvasId).getContext('2d'), {
                 type: 'line',
                 data: {
@@ -809,7 +1490,7 @@
                     },
                     scales: {
                         x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } },
-                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' }, beginAtZero: true }
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' }, beginAtZero: true, ...yOptions }
                     }
                 }
             });
@@ -822,6 +1503,11 @@
                     ids.add(normalizeClientNodeId(stats?.client_name || id));
                 });
             });
+            if (!ids.size) {
+                (latestTopology.hosts || [])
+                    .filter(host => host.name?.startsWith('c'))
+                    .forEach(host => ids.add(host.name));
+            }
             return [...ids].sort((a, b) => {
                 const aNum = Number(a.match(/\d+/)?.[0] || 0);
                 const bNum = Number(b.match(/\d+/)?.[0] || 0);
@@ -854,6 +1540,63 @@
                 ramFree,
                 ramTotal
             };
+        }
+
+        function buildClientDataQualityRow(clientId, stats) {
+            const distribution = parseIidDistribution(stats?.iid_distribution);
+            const classes = Object.keys(distribution).length;
+            const countFromDistribution = Object.values(distribution).reduce((sum, value) => sum + Number(value || 0), 0);
+            const itemCount = parseMetricNumber(stats?.item_count) || countFromDistribution;
+            const entropy = parseMetricNumber(stats?.iid_score_raw) || calculateShannonEntropy(distribution);
+            const entropyScore = getOptionalMetricNumber(stats?.norm_iid);
+            const volumeScore = getOptionalMetricNumber(stats?.norm_vol);
+            const qualityScore = getOptionalMetricNumber(stats?.norm_dq)
+                ?? averageDefined([entropyScore, volumeScore])
+                ?? 0;
+
+            return {
+                id: clientId,
+                selected: stats?.selected === true,
+                qualityScore,
+                entropy,
+                entropyScore: entropyScore ?? 0,
+                itemCount,
+                volumeScore: volumeScore ?? 0,
+                classes,
+                distribution
+            };
+        }
+
+        function parseIidDistribution(value) {
+            if (!value) return {};
+            if (typeof value === 'object') return value;
+            try {
+                const parsed = JSON.parse(value);
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function calculateShannonEntropy(distribution) {
+            const counts = Object.values(distribution).map(value => Number(value || 0)).filter(value => value > 0);
+            const total = counts.reduce((sum, value) => sum + value, 0);
+            if (!total) return 0;
+            return counts.reduce((entropy, count) => {
+                const probability = count / total;
+                return entropy - probability * Math.log(probability);
+            }, 0);
+        }
+
+        function getOptionalMetricNumber(value) {
+            if (value === null || value === undefined || value === '') return null;
+            const parsed = parseMetricNumber(value);
+            return Number.isFinite(parsed) ? parsed : null;
+        }
+
+        function averageDefined(values) {
+            const defined = values.filter(value => Number.isFinite(value));
+            return defined.length ? defined.reduce((sum, value) => sum + value, 0) / defined.length : null;
         }
 
         function parseMetricNumber(value) {
@@ -899,6 +1642,158 @@
                     <td class="py-3 font-mono">${formatNumber(row.ramTotal)} MB</td>
                 </tr>
             `).join('');
+        }
+
+        function updateDataQualityCharts(labels, rows) {
+            const qualityDataset = {
+                label: 'Data Quality',
+                data: rows.map(row => row.qualityScore),
+                backgroundColor: rows.map(row => row.selected ? '#f59e0b' : dataQualityColor(row.qualityScore)),
+                borderColor: rows.map(row => row.selected ? '#fbbf24' : dataQualityBorderColor(row.qualityScore)),
+                borderWidth: rows.map(row => row.selected ? 2 : 1)
+            };
+
+            if (!dataQualityChart) {
+                dataQualityChart = createDataQualityBarChart('dataQualityChart', labels, [qualityDataset]);
+            }
+
+            const scatterData = rows.map(row => ({
+                x: row.itemCount,
+                y: row.entropy,
+                clientId: row.id,
+                qualityScore: row.qualityScore,
+                selected: row.selected,
+                classes: row.classes
+            }));
+
+            const scatterDataset = {
+                label: 'Clients',
+                data: scatterData,
+                pointRadius: rows.map(row => row.selected ? 7 : 5),
+                pointHoverRadius: 8,
+                backgroundColor: rows.map(row => row.selected ? '#f59e0b' : dataQualityColor(row.qualityScore)),
+                borderColor: rows.map(row => row.selected ? '#fbbf24' : dataQualityBorderColor(row.qualityScore)),
+                borderWidth: rows.map(row => row.selected ? 2 : 1)
+            };
+
+            if (!entropyVolumeChart) {
+                entropyVolumeChart = createEntropyVolumeChart('entropyVolumeChart', [scatterDataset]);
+            }
+        }
+
+        function createDataQualityBarChart(canvasId, labels, datasets) {
+            return new Chart(document.getElementById(canvasId).getContext('2d'), {
+                type: 'bar',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: context => `Data Quality: ${formatPercent(context.parsed.y)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', callback: value => `${Number(value) * 100}%` }, beginAtZero: true, max: 1 }
+                    }
+                }
+            });
+        }
+
+        function createEntropyVolumeChart(canvasId, datasets) {
+            return new Chart(document.getElementById(canvasId).getContext('2d'), {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: items => items[0]?.raw?.clientId?.toUpperCase() || 'Client',
+                                label: context => {
+                                    const point = context.raw;
+                                    return [
+                                        `Entropy: ${formatNumber(point.y)}`,
+                                        `Data Count: ${formatNumber(point.x)}`,
+                                        `Quality: ${formatPercent(point.qualityScore)}`,
+                                        `Classes: ${point.classes}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Data Count', color: '#94a3b8', font: { family: 'Inter', weight: 'bold', size: 10 } },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#64748b' },
+                            beginAtZero: true
+                        },
+                        y: {
+                            title: { display: true, text: 'Shannon Entropy', color: '#94a3b8', font: { family: 'Inter', weight: 'bold', size: 10 } },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#64748b' },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateDataQualityTable(rows) {
+            const tbody = document.getElementById('data-quality-table-body');
+            if (!tbody) return;
+
+            tbody.innerHTML = rows.map(row => {
+                const label = dataQualityLabel(row.qualityScore);
+                return `
+                    <tr class="border-b border-white/5 hover:bg-white/5 transition-all">
+                        <td class="py-3 font-black text-indigo-300">${row.id.toUpperCase()}</td>
+                        <td class="py-3">
+                            <span class="px-3 py-1 rounded-full text-[9px] font-black tracking-widest ${row.selected ? 'bg-amber-500/20 text-amber-400' : 'bg-white/10 text-gray-400'}">${row.selected ? 'SELECTED' : 'SLEEPING'}</span>
+                        </td>
+                        <td class="py-3">
+                            <span class="px-3 py-1 rounded-full text-[9px] font-black tracking-widest ${dataQualityBadgeClass(row.qualityScore)}">${label}</span>
+                        </td>
+                        <td class="py-3 font-mono">${formatPercent(row.qualityScore)}</td>
+                        <td class="py-3 font-mono">${formatNumber(row.entropy)}</td>
+                        <td class="py-3 font-mono">${formatPercent(row.entropyScore)}</td>
+                        <td class="py-3 font-mono">${formatNumber(row.itemCount)}</td>
+                        <td class="py-3 font-mono">${formatPercent(row.volumeScore)}</td>
+                        <td class="py-3 font-mono">${row.classes}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function dataQualityLabel(score) {
+            if (score >= 0.7) return 'HIGH';
+            if (score >= 0.4) return 'MEDIUM';
+            return 'LOW';
+        }
+
+        function dataQualityBadgeClass(score) {
+            if (score >= 0.7) return 'bg-emerald-500/20 text-emerald-400';
+            if (score >= 0.4) return 'bg-amber-500/20 text-amber-400';
+            return 'bg-red-500/20 text-red-400';
+        }
+
+        function dataQualityColor(score) {
+            if (score >= 0.7) return '#22c55e';
+            if (score >= 0.4) return '#f59e0b';
+            return '#ef4444';
+        }
+
+        function dataQualityBorderColor(score) {
+            if (score >= 0.7) return '#86efac';
+            if (score >= 0.4) return '#fbbf24';
+            return '#fca5a5';
         }
 
         function formatNumber(value) {
@@ -975,36 +1870,28 @@
         function highlightActiveClients(clientIds) {
             if (!cy) return;
 
-            // Reset all host nodes to default style first
-            cy.nodes('[type="host"]').each(node => {
-                if (!animatingNodes.has(node.id())) return;
+            const activeIds = new Set(clientIds);
+
+            // Reset host nodes first so old pulses never queue ahead of the new selection.
+            cy.nodes('[role="client"]').each(node => {
                 node.stop(true);
-                node.style({
-                    'background-color': '#3b82f6',
-                    'border-color': '#2563eb',
-                    'width': '28px',
-                    'height': '28px',
-                    'border-width': '2px'
-                });
+                node.removeClass('active-client');
+                node.style({ 'width': '28px', 'height': '28px' });
             });
             animatingNodes.clear();
 
-            // Animate active clients with a repeating gold pulse
-            clientIds.forEach(id => {
+            // Mark selected clients immediately, then pulse only their size.
+            activeIds.forEach(id => {
                 const node = cy.getElementById(id);
                 if (!node || node.empty()) return;
                 animatingNodes.add(id);
-
-                // Mark node as active (gold color)
-                node.style({
-                    'background-color': '#f59e0b',
-                    'border-color': '#d97706',
-                    'border-width': '3px'
-                });
+                node.addClass('active-client');
+                node.style({ 'width': '28px', 'height': '28px' });
 
                 // Infinite scale pulse via recursive animate
                 function pulse() {
                     if (!animatingNodes.has(id)) return;
+                    node.addClass('active-client');
                     node.animate(
                         { style: { 'width': '38px', 'height': '38px' } },
                         {
@@ -1012,6 +1899,7 @@
                             easing: 'ease-in-out',
                             complete: () => {
                                 if (!animatingNodes.has(id)) return;
+                                node.addClass('active-client');
                                 node.animate(
                                     { style: { 'width': '28px', 'height': '28px' } },
                                     { duration: 600, easing: 'ease-in-out', complete: pulse }
@@ -1056,15 +1944,16 @@
 
             // Add an option per discovered host
             hostNames.forEach(name => {
-                const opt = document.createElement('option');
                 const num = name.match(/\d+/)?.[0];
                 const isClient = name.startsWith('c');
                 const isServerHost = name === 'h1'; // h1 runs the Flower server in Mininet
 
                 if (isServerHost) {
-                    opt.value = 'server';
-                    opt.text = `Server (${name})`;
-                } else if (isClient && num) {
+                    return;
+                }
+
+                const opt = document.createElement('option');
+                if (isClient && num) {
                     opt.value = `client_${num}`;
                     opt.text = `Client ${num}`;
                 } else {
@@ -1117,6 +2006,7 @@
         setInterval(fetchData, REFRESH_INTERVAL_MS);
         fetchData();
         setMetricSlide(0);
+        setTrafficSlide(0);
     </script>
 </body>
 </html>
