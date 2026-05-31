@@ -127,7 +127,7 @@ const Dashboard = () => {
                             <CartesianGrid strokeDasharray="3 3" stroke="#222" />
                             <XAxis dataKey="round" stroke="#666" />
                             <YAxis stroke="#666" />
-                            <Tooltip contentStyle={{ backgroundColor: '#12121e', borderColor: '#333' }} />
+                            <Tooltip content={<LearningMetricTooltip valueLabel="Loss" valueFormatter={formatNumber} />} />
                             <Line type="monotone" dataKey="loss" stroke="#ef4444" strokeWidth={3} dot={{ r: 4 }} />
                           </LineChart>
                         </ResponsiveContainer>
@@ -138,7 +138,7 @@ const Dashboard = () => {
                             <CartesianGrid strokeDasharray="3 3" stroke="#222" />
                             <XAxis dataKey="round" stroke="#666" />
                             <YAxis stroke="#666" />
-                            <Tooltip contentStyle={{ backgroundColor: '#12121e', borderColor: '#333' }} />
+                            <Tooltip content={<LearningMetricTooltip valueLabel="Accuracy" valueFormatter={formatPercent} />} />
                             <Line type="monotone" dataKey="accuracy" stroke="#22c55e" strokeWidth={3} dot={{ r: 4 }} />
                           </LineChart>
                         </ResponsiveContainer>
@@ -246,6 +246,28 @@ const NavIcon = ({ icon, active, onClick }) => (
     {React.cloneElement(icon, { size: 24 })}
   </button>
 );
+
+const LearningMetricTooltip = ({ active, payload, label, valueLabel, valueFormatter }) => {
+  if (!active || !payload?.length) return null;
+
+  const point = payload[0];
+  const metric = point.payload || {};
+  const value = point.value;
+
+  return (
+    <div className="bg-[#12121e] border border-white/10 rounded-xl px-4 py-3 shadow-2xl text-xs">
+      <div className="font-black text-gray-300 mb-2">Round {label}</div>
+      {metric.round_time && (
+        <div className="text-gray-400">
+          Time: <span className="font-mono text-white">{metric.round_time}</span>
+        </div>
+      )}
+      <div className="text-gray-400">
+        {valueLabel}: <span className="font-mono text-white">{valueFormatter(value)}</span>
+      </div>
+    </div>
+  );
+};
 
 const LearningSnapshot = ({ trainingMetrics }) => {
   if (!trainingMetrics.length) {

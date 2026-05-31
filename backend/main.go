@@ -20,8 +20,11 @@ func main() {
 	app.Get("/api/system", handlers.GetSystemStatus)
 	app.Get("/api/logs", handlers.GetLogs)
 	app.Get("/api/logs/:source", handlers.GetLogs)
+	app.Post("/api/traffic", handlers.CreateTraffic)
+	app.Post("/api/throttle", handlers.ThrottleLinks)
 
-	// Serve the dashboard HTML
+	// Serve static assets and dashboard HTML
+	app.Static("/assets", "../assets")
 	app.Get("/logo.svg", func(c *fiber.Ctx) error {
 		return c.SendFile("../logo.svg")
 	})

@@ -7,11 +7,26 @@ import (
 	"fmt"
 	"github.com/gofiber/fiber/v2"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
+
+type TrafficRequest struct {
+	Source    string `json:"source"`
+	Target    string `json:"target"`
+	Bandwidth string `json:"bandwidth"`
+	Duration  int    `json:"duration"`
+}
+
+type ThrottleRequest struct {
+	Links     []string `json:"links"`
+	Bandwidth string   `json:"bandwidth"`
+	Reset     bool     `json:"reset"`
+}
 
 func GetTopology(c *fiber.Ctx) error {
 	path := filepath.Join(utils.ProjectPath, "network/topology/topology.json")
@@ -125,6 +140,7 @@ func GetTrainingMetrics(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to parse training metrics CSV"})
 	}
 
+	header := mapCSVHeader(records)
 	var metrics []fiber.Map
 	for i, record := range records {
 		if i == 0 || len(record) < 4 {
@@ -139,15 +155,62 @@ func GetTrainingMetrics(c *fiber.Ctx) error {
 			continue
 		}
 
+		roundTime, roundTimestamp := trainingRoundTime(record, header, round)
 		metrics = append(metrics, fiber.Map{
-			"round":      round,
-			"duration_s": duration,
-			"loss":       loss,
-			"accuracy":   accuracy,
+			"round":           round,
+			"duration_s":      duration,
+			"loss":            loss,
+			"accuracy":        accuracy,
+			"round_time":      roundTime,
+			"round_timestamp": roundTimestamp,
 		})
 	}
 
 	return c.JSON(metrics)
+}
+
+func mapCSVHeader(records [][]string) map[string]int {
+	header := make(map[string]int)
+	if len(records) == 0 {
+		return header
+	}
+	for i, column := range records[0] {
+		header[strings.ToLower(strings.TrimSpace(column))] = i
+	}
+	return header
+}
+
+func trainingRoundTime(record []string, header map[string]int, round int) (string, string) {
+	for _, column := range []string{"time", "round_time", "completed_at", "timestamp", "created_at"} {
+		if index, ok := header[column]; ok && index < len(record) {
+			value := strings.TrimSpace(record[index])
+			if value != "" {
+				return formatRoundTime(value), value
+			}
+		}
+	}
+
+	statsPath := filepath.Join(utils.ProjectPath, "logs", fmt.Sprintf("client_stats_round_%d.json", round))
+	if info, err := os.Stat(statsPath); err == nil {
+		return info.ModTime().Format("15:04:05"), info.ModTime().Format(time.RFC3339)
+	}
+
+	return "", ""
+}
+
+func formatRoundTime(value string) string {
+	for _, layout := range []string{
+		time.RFC3339,
+		"2006-01-02 15:04:05",
+		"2006-01-02T15:04:05",
+		"15:04:05",
+		"15:04",
+	} {
+		if parsed, err := time.ParseInLocation(layout, value, time.Local); err == nil {
+			return parsed.Format("15:04:05")
+		}
+	}
+	return value
 }
 
 func GetSystemStatus(c *fiber.Ctx) error {
@@ -227,6 +290,152 @@ func GetLogs(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"source": source,
 		"logs":   allLines[start:],
+	})
+}
+
+func CreateTraffic(c *fiber.Ctx) error {
+	var req TrafficRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+
+	if req.Source == "" || req.Target == "" {
+		return c.Status(400).JSON(fiber.Map{"error": "Source and Target are required"})
+	}
+
+	if req.Bandwidth == "" {
+		req.Bandwidth = "20M"
+	}
+	if req.Duration <= 0 {
+		req.Duration = 3600
+	}
+
+	// Generate standard host-to-host traffic logic (legacy)
+	// Get target IP...
+	topoPath := filepath.Join(utils.ProjectPath, "network/topology/topology.json")
+	topoData, err := utils.ReadFile(topoPath)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to read topology to find labels"})
+	}
+
+	var topo struct {
+		Hosts []struct {
+			Name string `json:"name"`
+			IP   string `json:"ip"`
+		} `json:"hosts"`
+	}
+	if err := json.Unmarshal(topoData, &topo); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to parse topology"})
+	}
+
+	targetIP := ""
+	for _, h := range topo.Hosts {
+		if h.Name == req.Target {
+			targetIP = h.IP
+			break
+		}
+	}
+
+	if targetIP == "" {
+		return c.Status(400).JSON(fiber.Map{"error": fmt.Sprintf("Target host '%s' not found in topology", req.Target)})
+	}
+
+	// Find PIDs for source and target
+	outSource, _ := exec.Command("sh", "-c", fmt.Sprintf("pgrep -f 'mininet:%s'", req.Source)).Output()
+	sourcePid := strings.Split(strings.TrimSpace(string(outSource)), "\n")[0]
+
+	outTarget, _ := exec.Command("sh", "-c", fmt.Sprintf("pgrep -f 'mininet:%s'", req.Target)).Output()
+	targetPid := strings.Split(strings.TrimSpace(string(outTarget)), "\n")[0]
+
+	if sourcePid == "" || targetPid == "" {
+		return c.Status(500).JSON(fiber.Map{"error": fmt.Sprintf("Failed to find Mininet process PIDs for hosts %s or %s", req.Source, req.Target)})
+	}
+
+	// Prepare the command
+	iperfCmd := fmt.Sprintf("iperf -c %s -u -b %s -t %d", targetIP, req.Bandwidth, req.Duration)
+	cmdStr := fmt.Sprintf("sudo -n nsenter -n -t %s -- %s", sourcePid, iperfCmd)
+
+	fmt.Printf("[Backend] Executing traffic command: %s\n", cmdStr)
+
+	// Execute in background
+	go func() {
+		// First, start iperf server on target if not running
+		serverCmdStr := fmt.Sprintf("sudo -n nsenter -n -t %s -- iperf -s -u", targetPid)
+		exec.Command("sh", "-c", serverCmdStr+" &").Run()
+		
+		time.Sleep(1 * time.Second)
+
+		cmd := exec.Command("sh", "-c", cmdStr)
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			fmt.Printf("[Backend] Traffic command failed: %v, Output: %s\n", err, string(output))
+		}
+	}()
+
+	return c.JSON(fiber.Map{
+		"message": "Traffic generation started in background",
+		"command": cmdStr,
+		"source":  req.Source,
+		"target":  req.Target,
+	})
+}
+
+func ThrottleLinks(c *fiber.Ctx) error {
+	var req ThrottleRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+	if len(req.Links) == 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "Links are required"})
+	}
+	if req.Bandwidth == "" && !req.Reset {
+		req.Bandwidth = "5M"
+	}
+
+	linksStr := strings.Join(req.Links, ",")
+	scriptPath := filepath.Join(utils.ProjectPath, "scripts/throttle_links.py")
+	pythonPath := filepath.Join(utils.ProjectPath, "flwr-env/bin/python3")
+	topoPath := filepath.Join(utils.ProjectPath, "network/topology/topology.json")
+
+	var cmdStr string
+	if req.Reset {
+		cmdStr = fmt.Sprintf("sudo -n %s %s --links %s --reset --topo %s", pythonPath, scriptPath, linksStr, topoPath)
+	} else {
+		cmdStr = fmt.Sprintf("sudo -n %s %s --links %s --bandwidth %s --topo %s", pythonPath, scriptPath, linksStr, req.Bandwidth, topoPath)
+	}
+
+	fmt.Printf("[Backend] Throttle: %s\n", cmdStr)
+
+	cmd := exec.Command("sh", "-c", cmdStr)
+	output, err := cmd.CombinedOutput()
+	outStr := string(output)
+	fmt.Printf("[Backend] Throttle output: %s\n", outStr)
+
+	if err != nil {
+		errorMessage := fmt.Sprintf("Throttle script failed: %v", err)
+		// Try to find a line starting with "Error:" in the output
+		for _, line := range splitLines(outStr) {
+			if strings.HasPrefix(strings.TrimSpace(line), "Error:") {
+				errorMessage = strings.TrimSpace(line)
+				break
+			}
+		}
+		return c.Status(500).JSON(fiber.Map{
+			"error":   errorMessage,
+			"output":  outStr,
+			"command": cmdStr,
+		})
+	}
+
+	action := "throttled to " + req.Bandwidth
+	if req.Reset {
+		action = "reset to full bandwidth"
+	}
+	return c.JSON(fiber.Map{
+		"message": fmt.Sprintf("Links %s", action),
+		"links":   req.Links,
+		"output":  outStr,
+		"command": cmdStr,
 	})
 }
 
